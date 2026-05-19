@@ -236,7 +236,9 @@ class _SmartHomeScreenState extends State<SmartHomeScreen> {
   }
 
   void _openDeviceControl(SmartDevice device) {
-    if (device.driver == "matterOccupancySensor") {
+    if (device.driver == "matterAirQualitySensor") {
+      Navigator.pushNamed(context, '/air_sensor_control', arguments: device);
+    } else if (device.driver == "matterOccupancySensor") {
       Navigator.pushNamed(context, '/motion_sensor_control', arguments: device);
     } else if (device.deviceClass == "thermostat") {
       Navigator.pushNamed(context, '/thermostat_control', arguments: device);
@@ -256,11 +258,15 @@ class _SmartHomeScreenState extends State<SmartHomeScreen> {
     final isThermostat = device.deviceClass == "thermostat";
     final isDoorLock = device.deviceClass == "doorlock";
     final isMotionSensor = device.driver == "matterOccupancySensor";
+    final isAirSensor = device.driver == "matterAirQualitySensor";
     IconData icon;
     Color iconColor;
     if (isThermostat) {
       icon = Icons.thermostat;
       iconColor = Colors.blue.shade700;
+    } else if (isAirSensor) {
+      icon = Icons.air;
+      iconColor = Colors.lightBlue.shade700;
     } else if (isMotionSensor) {
       icon = Icons.motion_photos_on;
       iconColor = Colors.teal;
@@ -302,7 +308,7 @@ class _SmartHomeScreenState extends State<SmartHomeScreen> {
                   ],
                 ),
               ),
-              if (!isThermostat && !isDoorLock && !isMotionSensor)
+              if (!isThermostat && !isDoorLock && !isMotionSensor && !isAirSensor)
                 Switch(
                   value: device.isOn,
                   onChanged: (val) => vm.toggleDevice(device.nodeId, device.isOn),

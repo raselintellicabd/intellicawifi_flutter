@@ -293,6 +293,76 @@ class ThermostatState {
   }
 }
 
+/// Matter air quality sensor state from printDevice (Endpoint 1 resources).
+class AirSensorState {
+  final double? temperatureC;
+  final double? relativeHumidityPercent;
+  final double? pm25Concentration;
+  final double? pm10Concentration;
+  final String label;
+
+  AirSensorState({
+    this.temperatureC,
+    this.relativeHumidityPercent,
+    this.pm25Concentration,
+    this.pm10Concentration,
+    this.label = 'Air Sensor',
+  });
+
+  double? get temperatureF {
+    if (temperatureC == null) return null;
+    return (temperatureC! * 9 / 5) + 32;
+  }
+
+  /// Parse printDevice response; reads Endpoint 1 matter* resources only.
+  static AirSensorState? parsePrintDeviceResponse(String raw) {
+    if (raw.isEmpty) return null;
+    double? temperatureC;
+    double? relativeHumidityPercent;
+    double? pm25Concentration;
+    double? pm10Concentration;
+    String? label;
+
+    for (final line in raw.split('\n')) {
+      final trimmed = line.trim();
+      if (trimmed.isEmpty) continue;
+      final eqIdx = trimmed.indexOf('=');
+      if (eqIdx <= 0) continue;
+      final left = trimmed.substring(0, eqIdx).trim();
+      final value = trimmed.substring(eqIdx + 1).trim();
+      final leftKey = left.contains('/') ? left.substring(left.lastIndexOf('/') + 1) : left;
+
+      switch (leftKey) {
+        case 'matterTemperatureMeasuredC':
+          temperatureC = _parseNullableDouble(value);
+        case 'matterRelativeHumidityPercent':
+          relativeHumidityPercent = _parseNullableDouble(value);
+        case 'matterPm25ConcentrationMeasured':
+          pm25Concentration = _parseNullableDouble(value);
+        case 'matterPm10ConcentrationMeasured':
+          pm10Concentration = _parseNullableDouble(value);
+        case 'label':
+          if (value.isNotEmpty && value != '(null)') label = value;
+      }
+    }
+
+    return AirSensorState(
+      temperatureC: temperatureC,
+      relativeHumidityPercent: relativeHumidityPercent,
+      pm25Concentration: pm25Concentration,
+      pm10Concentration: pm10Concentration,
+      label: label ?? 'Air Sensor',
+    );
+  }
+
+  static double? _parseNullableDouble(String value) {
+    if (value.isEmpty || value == '(null)' || value.toLowerCase() == 'null') {
+      return null;
+    }
+    return double.tryParse(value);
+  }
+}
+
 extension XConfFirmwareInfoDisplay on XConfFirmwareInfo {
   /// Display name: filename without .bin.wic.bz2 suffix.
   String get displayFilename {

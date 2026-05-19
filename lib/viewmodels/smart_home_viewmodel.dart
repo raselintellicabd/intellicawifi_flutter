@@ -132,6 +132,35 @@ class SmartHomeViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> removeMatterDevice(String nodeId) async {
+    _isOperationLoading = true;
+    notifyListeners();
+
+    if (!isWifiConfigured) {
+      _operationResult = UiState.error("WiFi not configured. Cannot remove device.");
+      _isOperationLoading = false;
+      notifyListeners();
+      return;
+    }
+
+    try {
+      final success = await _repository.removeMatterDevice(nodeId);
+      if (success) {
+        await _repository.removeDeviceConfig(nodeId);
+        _operationResult = UiState.success("Device removed successfully");
+        await Future.delayed(const Duration(seconds: 5));
+        loadDevices();
+      } else {
+        _operationResult = UiState.error("Failed to remove device");
+      }
+    } catch (e) {
+      _operationResult = UiState.error(e.toString());
+    }
+
+    _isOperationLoading = false;
+    notifyListeners();
+  }
+
   Future<void> removeDevice(String nodeId) async {
     _isOperationLoading = true;
     notifyListeners();

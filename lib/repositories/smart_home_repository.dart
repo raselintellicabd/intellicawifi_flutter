@@ -130,6 +130,24 @@ class SmartHomeRepository {
     return _sendSetRequest(_bartonTemp1, command);
   }
 
+  /// Matter air sensor: printDevice then GET Device.Barton.temp1.
+  Future<AirSensorState?> getAirSensorState(String nodeId) async {
+    try {
+      final ok = await setBartonTemp1("printDevice $nodeId");
+      if (!ok) return null;
+      await Future.delayed(const Duration(milliseconds: 800));
+      final raw = await getBartonTemp1();
+      return AirSensorState.parsePrintDeviceResponse(raw);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  /// Remove Matter device via Barton (air sensor and similar).
+  Future<bool> removeMatterDevice(String nodeId) async {
+    return setBartonTemp1("removeDevice $nodeId");
+  }
+
   /// Read thermostat state: set printDevice nodeId, wait briefly, then get and parse.
   Future<ThermostatState?> getThermostatState(String nodeId) async {
     try {
